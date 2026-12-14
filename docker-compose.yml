@@ -12,6 +12,10 @@ services:
     environment:
       OWRX_URL: ${OWRX_URL:-http://host.docker.internal:8073}
       OWRX_MAGIC_KEY: ${OWRX_MAGIC_KEY:-}
+      # No access to OpenWebRX's data folder (e.g. it runs on another machine)? Let SimpleSdr
+      # read the bookmarks through OpenWebRX's admin login instead. Stays on the server.
+      OWRX_ADMIN_USER: ${OWRX_ADMIN_USER:-}
+      OWRX_ADMIN_PASSWORD: ${OWRX_ADMIN_PASSWORD:-}
       AUDIO_BITRATE: ${AUDIO_BITRATE:-96k}
       GRACE_SECONDS: ${GRACE_SECONDS:-15}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

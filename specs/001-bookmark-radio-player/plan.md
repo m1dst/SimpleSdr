@@ -161,3 +161,8 @@ same aiohttp app, so there is no separate frontend project and no build step.
   exited, so shutdown never leaves an orphaned encoder process.
 - **Superseded requests.** A stream request replaced by a newer one for the same session returns
   **409 `superseded`**. This is an addition to the contract's error list.
+- **Admin-login bookmark source (FR-024, added after release).** `admin_source.py` logs into
+  OpenWebRX with `OWRX_ADMIN_USER`/`OWRX_ADMIN_PASSWORD` and parses `/settings/bookmarks` when the
+  data dir is missing (research R1, second fallback). The page is cached for 5 s and the session
+  is reused; a failed login is retried after 30 s and shown in the banner. The secrets are
+  excluded from `Config`'s repr.

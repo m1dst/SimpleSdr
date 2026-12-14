@@ -29,9 +29,19 @@ limited and how to mount the data dir.
 (`/settings/bookmarks` requires login). Over the websocket it only sends bookmarks within
 `center_freq ± samp_rate/2` of the current profile (`owrx/connection.py` sendBookmarks).
 
+**Second fallback, added later (FR-024)**: if `OWRX_ADMIN_USER`/`OWRX_ADMIN_PASSWORD` are set,
+log in (`POST /login?ref=settings/bookmarks`, form `user`/`password`, session cookie
+`owrx-session`) and parse the bookmark editor (`GET /settings/bookmarks` with
+`X-Requested-With: XMLHttpRequest`, so an expired session answers 403 instead of redirecting).
+Each row is `<tr data-id>` with `<td data-editor="name|frequency|modulation" data-value=…>`, the
+same in 1.x and Plus (Plus adds columns and lists only `bookmarks.json`, not `bookmarks.d`; Plus
+also refuses logins from non-private addresses unless `allow_remote_config`). Band coverage still
+comes from `status.json` + the websocket profile list. This was first rejected as a breach of the
+constitution's credential rule, but that rule only forbids exposing the credentials to the
+browser; server-side use is allowed. The user chose it for OpenWebRX on another machine, accepting
+that an OpenWebRX update could change the page.
+
 **Alternatives rejected**:
-- Logging into the settings UI with admin credentials and scraping it. This violates the
-  constitution's credential rule and breaks easily.
 - Cycling through every profile over the websocket to collect each band's bookmarks. It retunes the
   SDR for everyone, and on Plus it **triggers the bot ban** (see R5).
 

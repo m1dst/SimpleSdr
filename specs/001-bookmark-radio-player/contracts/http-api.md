@@ -137,6 +137,7 @@ Never contacts the SDR's audio path; at most a cached reachability flag.
 | `OWRX_DATA_DIR` | `/owrx/data` | Container path of the read-only mount of OpenWebRX's data dir (`bookmarks.json`, `settings.json`); research R1/R2 |
 | `OWRX_ETC_DIR` | `/owrx/etc` | Optional read-only mount of `/etc/openwebrx` (OpenWebRX+ `bookmarks.d`) |
 | `OWRX_MAGIC_KEY` | *(empty)* | Optional OpenWebRX+ magic key for `key_locked` profiles; never sent to the browser |
+| `OWRX_ADMIN_USER` / `OWRX_ADMIN_PASSWORD` | *(empty)* | Optional OpenWebRX admin login. Used only when the data dir is not mounted, to read every bookmark from OpenWebRX's bookmark editor (`/settings/bookmarks`). Set both or neither. Sent only to OpenWebRX; never logged or sent to the browser |
 | `GRACE_SECONDS` | `15` | Keep a session's receiver connection open this long after its stream ends (research R5) |
 | `PORT` | `8080` | HTTP listen port inside the container |
 | `AUDIO_BITRATE` | `96k` | MP3 bitrate (`64k`…`128k`) |

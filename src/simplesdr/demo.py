@@ -11,6 +11,7 @@ The automated tests use the same fake receiver.
 from __future__ import annotations
 
 import asyncio
+import html
 import json
 import math
 import os
@@ -144,6 +145,13 @@ class FakeReceiver:
     clients: set = field(default_factory=set)
     connects: int = 0
     url: str = ""
+    # admin login + bookmark editor (/login, /settings/bookmarks), as in OpenWebRX 1.x / Plus
+    admin_user: str = "admin"
+    admin_password: str = "secret"
+    admin_style: str = "upstream"  # or "plus" (extra columns)
+    remote_config: bool = True  # False: Plus refusing logins from a non-local address (403)
+    sessions: set = field(default_factory=set)
+    logins: int = 0
 
     def __post_init__(self) -> None:
         self.profiles: dict[str, Profile] = {p.id: p for p in parse_profiles(self.settings)}
@@ -285,7 +293,49 @@ class FakeReceiver:
         app = web.Application()
         app.router.add_get("/ws/", self.ws_handler)
         app.router.add_get("/status.json", self.status_handler)
+        app.router.add_post("/login", self.login_handler)
+        app.router.add_get("/settings/bookmarks", self.bookmark_editor_handler)
         return app
+
+    async def login_handler(self, request: web.Request) -> web.Response:
+        if not self.remote_config:
+            return web.Response(status=403, text="access forbidden")
+        if "ref" not in request.query:
+            return web.Response(status=500, text="KeyError: 'ref'")  # like OpenWebRX 1.x
+        form = await request.post()
+        if form.get("user") == self.admin_user and form.get("password") == self.admin_password:
+            self.logins += 1
+            key = f"session-{self.logins}"
+            self.sessions.add(key)
+            resp = web.Response(status=303, headers={"Location": request.query["ref"]})
+            resp.set_cookie("owrx-session", key)
+            return resp
+        return web.Response(status=303, headers={"Location": "login?ref=" + request.query["ref"]})
+
+    async def bookmark_editor_handler(self, request: web.Request) -> web.Response:
+        if request.cookies.get("owrx-session") not in self.sessions:
+            if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+                return web.Response(status=403, text="{}")
+            return web.Response(status=303, headers={"Location": "login?ref=settings/bookmarks"})
+        rows = []
+        for i, b in enumerate(self.bookmarks):
+            esc = html.escape
+            extra = ""
+            if self.admin_style == "plus":
+                extra = ('<td data-editor="underlying" data-value="">None</td>'
+                         f'<td data-editor="description" data-value="{esc(b.get("description", ""))}"></td>'
+                         '<td data-editor="scannable" data-value="true">&check;</td>')
+            rows.append(
+                f'<tr data-id="{1000 + i}">'
+                f'<td data-editor="name" data-value="{esc(b["name"])}">{esc(b["name"])}</td>'
+                f'<td data-editor="frequency" data-value="{b["frequency"]}" class="frequency">{b["frequency"] / 1e6:g} MHz</td>'
+                f'<td data-editor="modulation" data-value="{esc(b["modulation"])}">{esc(b["modulation"].upper())}</td>'
+                f'{extra}<td><button type="button" class="btn btn-sm btn-danger bookmark-delete">delete</button></td>'
+                "</tr>"
+            )
+        table = ('<table class="table" data-modes=\'{"am": "AM"}\'><tr><th>Name</th><th>Frequency</th>'
+                 "<th>Modulation</th><th>Actions</th></tr>" + "".join(rows) + "</table>")
+        return web.Response(text=f"<html><body><h1>Bookmarks</h1>{table}</body></html>", content_type="text/html")
 
 
 # ---------------------------------------------------------------------------

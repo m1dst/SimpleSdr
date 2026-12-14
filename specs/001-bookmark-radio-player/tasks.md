@@ -185,6 +185,15 @@ needed.
 
 ---
 
+## Phase 6d: All bookmarks via the OpenWebRX admin login (FR-024, added after release)
+
+- [X] T042 [P] Unit tests for the bookmark-editor parser (1.x and Plus layouts, escaping, empty page) and the admin config rules in `tests/unit/test_admin_source.py`.
+- [X] T043 [P] Integration tests in `tests/integration/test_admin_login.py` against the fake receiver (now with `/login` and `/settings/bookmarks`): every band listed, playing a bookmark in another band, password never in any response, wrong password and Plus 403 fall back with a message, Plus layout, re-login after session expiry, data dir wins.
+- [X] T044 `OWRX_ADMIN_USER`/`OWRX_ADMIN_PASSWORD` in `src/simplesdr/config.py` (both or neither, kept out of repr); `src/simplesdr/admin_source.py`; wire into `_catalog_data` and the banner in `src/simplesdr/app.py`.
+- [X] T045 Document in README, `stack.env.example`, both compose files, the contract's env table, research R1 and plan notes.
+
+---
+
 ## Phase 7: Polish & Cross-Cutting
 
 - [X] T029 Write `README.md`: what it is, install with Docker or Portainer, OpenWebRX data dir mounting (host path versus a named volume), Caddy and Cloudflare sections linking to deploy/, configuration table, OpenWebRX+ bot-ban note, troubleshooting.

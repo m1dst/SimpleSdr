@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -20,7 +20,10 @@ class Config:
     owrx_url: str = "http://host.docker.internal:8073"
     owrx_data_dir: Path = Path("/owrx/data")
     owrx_etc_dir: Path = Path("/owrx/etc")
-    owrx_magic_key: str = ""
+    owrx_magic_key: str = field(default="", repr=False)  # secrets stay out of logs/tracebacks
+    # OpenWebRX admin login, used to read all bookmarks when the data dir isn't mounted.
+    owrx_admin_user: str = ""
+    owrx_admin_password: str = field(default="", repr=False)
     port: int = 8080
     audio_bitrate: str = "96k"
     grace_seconds: float = 15.0
@@ -78,11 +81,18 @@ class Config:
         if level not in ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"):
             raise ConfigError(f"LOG_LEVEL invalid: {level!r}")
 
+        admin_user = env.get("OWRX_ADMIN_USER", "").strip()
+        admin_password = env.get("OWRX_ADMIN_PASSWORD", "")  # not stripped: spaces may be part of it
+        if bool(admin_user) != bool(admin_password):
+            raise ConfigError("set both OWRX_ADMIN_USER and OWRX_ADMIN_PASSWORD, or neither")
+
         return cls(
             owrx_url=url,
             owrx_data_dir=Path(get("OWRX_DATA_DIR", str(cls.owrx_data_dir))),
             owrx_etc_dir=Path(get("OWRX_ETC_DIR", str(cls.owrx_etc_dir))),
             owrx_magic_key=env.get("OWRX_MAGIC_KEY", "").strip(),
+            owrx_admin_user=admin_user,
+            owrx_admin_password=admin_password,
             port=port,
             audio_bitrate=bitrate,
             grace_seconds=grace,

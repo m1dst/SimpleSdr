@@ -63,10 +63,21 @@ Caddy with `https://` everything works as described above.
 
 ## Install
 
-### 1. Find OpenWebRX's data folder
+### 1. Let SimpleSdr see all your bookmarks
 
-SimpleSdr reads `bookmarks.json` and `settings.json` from OpenWebRX's data folder. OpenWebRX only
-shares the *current* band's bookmarks over the network, so the folder is needed to list every band.
+OpenWebRX only shares the *current* band's bookmarks over the network. To list every band,
+SimpleSdr needs one of these:
+
+- **a) OpenWebRX's data folder** (best when OpenWebRX runs on the same Pi). SimpleSdr reads
+  `bookmarks.json` and `settings.json` from it, read-only. See the table below.
+- **b) An OpenWebRX admin login** (works when OpenWebRX is on another machine). Set
+  `OWRX_ADMIN_USER` and `OWRX_ADMIN_PASSWORD`. SimpleSdr logs in like you do and reads the list from
+  OpenWebRX's bookmark editor. The password stays on the server and is never sent to the phone.
+  Notes: an OpenWebRX update could change that page; on OpenWebRX+ the shared sets in
+  `bookmarks.d` aren't included, and logins must come from your local network unless remote
+  configuration is allowed.
+
+If both are set, the data folder is used.
 
 | OpenWebRX installed… | Data folder on the Pi |
 |---|---|
@@ -74,7 +85,7 @@ shares the *current* band's bookmarks over the network, so the folder is needed 
 | in Docker with a named volume | `/var/lib/docker/volumes/<volume>/_data` (find the volume name with `docker volume ls`) |
 | in Docker with a bind mount | the host folder you mounted to `/var/lib/openwebrx` |
 
-If you skip this, SimpleSdr still works, but it only lists the bookmarks of the band the receiver
+If you use neither, SimpleSdr still works, but it only lists the bookmarks of the band the receiver
 is on right now.
 
 ### 2a. Portainer stack
@@ -114,6 +125,7 @@ visibility**. Otherwise, add GHCR credentials to Portainer under **Registries**.
 | `OWRX_DATA_HOST_PATH` | `/var/lib/openwebrx` | Host folder with OpenWebRX's `bookmarks.json` and `settings.json` (compose only) |
 | `OWRX_ETC_HOST_PATH` | `/etc/openwebrx` | OpenWebRX+ `bookmarks.d` sets. Uncomment the mount in the compose file to use it. |
 | `OWRX_MAGIC_KEY` | *(empty)* | OpenWebRX+ magic key, only needed for locked profiles. Never sent to the browser. |
+| `OWRX_ADMIN_USER` / `OWRX_ADMIN_PASSWORD` | *(empty)* | OpenWebRX admin login, used to list all bookmarks when the data folder isn't mounted. Set both or neither. Never sent to the browser. |
 | `SIMPLESDR_BIND` | `0.0.0.0` | Set to `127.0.0.1` to allow access only via Caddy or cloudflared on the Pi |
 | `SIMPLESDR_PORT` | `8080` | Port on the Pi |
 | `AUDIO_BITRATE` | `96k` | MP3 bitrate for the phone |
@@ -158,7 +170,7 @@ second stack.
 | Symptom | Fix |
 |---|---|
 | "Receiver offline" | Check `OWRX_URL` from inside the container: `docker exec simplesdr python -c "import urllib.request;print(urllib.request.urlopen('http://host.docker.internal:8073/status.json').read()[:80])"` |
-| "Showing only the receiver's current band" | The data folder isn't mounted. Check `OWRX_DATA_HOST_PATH`. |
+| "Showing only the receiver's current band" | Neither the data folder nor the admin login works. Check `OWRX_DATA_HOST_PATH`, or `OWRX_ADMIN_USER`/`OWRX_ADMIN_PASSWORD`; the banner says why the login failed. |
 | "Receiver refused connection: Too many clients" | Raise `max_clients` in the OpenWebRX settings |
 | "Receiver did not switch band" | The profile is locked (OpenWebRX+). Set `OWRX_MAGIC_KEY`. |
 | Pinned icon says the station "no longer exists" | The bookmark was renamed, retuned or deleted in OpenWebRX (its link is based on name, frequency and mode). Pin it again. |

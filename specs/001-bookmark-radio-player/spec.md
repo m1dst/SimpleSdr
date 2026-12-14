@@ -209,6 +209,10 @@ button starts it.
 - **FR-021**: When exposed beyond the home network, access control is provided by the proxy layer
   (e.g. Caddy basic authentication or Cloudflare Access); the app MUST keep working when such
   protection is in front of it, and the published configuration MUST include an example of it.
+- **FR-024**: When OpenWebRX's data folder is not available and an OpenWebRX admin login is
+  configured, the system MUST list every bookmark by reading OpenWebRX's own bookmark editor with
+  that login. The login MUST stay on the server (never logged, never sent to the browser). If the
+  login fails, the list MUST fall back to the current band and say why.
 
 ### Key Entities
 
@@ -267,3 +271,5 @@ button starts it.
   existing Caddy reverse proxy or Cloudflare (FR-018 to FR-021).
 - Added by user: a search over the bookmark list (User Story 4, FR-022).
 - Added by user: pin a station to the home screen so it starts directly (User Story 5, FR-023).
+- Added by user: when OpenWebRX's data folder can't be mounted, read all bookmarks through an
+  OpenWebRX admin login supplied in configuration (FR-024).

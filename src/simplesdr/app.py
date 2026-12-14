@@ -12,7 +12,8 @@ from pathlib import Path
 import aiohttp
 from aiohttp import web
 
-from .catalog import Bookmark, Catalog, build_view
+from .admin_source import AdminBookmarks
+from .catalog import Bookmark, Catalog, build_view, merge_bookmarks
 from .config import Config
 from .owrx_client import ReceiverBusy, ReceiverError
 from .sessions import SessionManager, Superseded
@@ -26,6 +27,7 @@ NO_STORE = {"Cache-Control": "no-store"}
 CONFIG_KEY = web.AppKey("config", Config)
 CATALOG_KEY = web.AppKey("catalog", Catalog)
 PROBE_KEY = web.AppKey("probe", ReceiverProbe)
+ADMIN_KEY = web.AppKey("admin", AdminBookmarks)
 SESSIONS_KEY = web.AppKey("sessions", SessionManager)
 HTTP_KEY = web.AppKey("http", aiohttp.ClientSession)
 
@@ -35,11 +37,17 @@ def _error(status: int, code: str, message: str) -> web.Response:
 
 
 async def _catalog_data(app: web.Application):
-    """(bookmarks, profiles, limited) from the data dir, or the websocket fallback."""
+    """(bookmarks, profiles, limited): from the data dir; else every bookmark via the admin login
+    (bands from status.json); else only the current band's bookmarks over the websocket."""
     catalog = app[CATALOG_KEY]
     if catalog.has_data_dir:
         return catalog.bookmarks, catalog.profiles, False
     bookmarks, profiles = await app[PROBE_KEY].fallback_catalog()
+    admin = app[ADMIN_KEY]
+    if admin.enabled:
+        rows = await admin.bookmarks()
+        if rows is not None:
+            return merge_bookmarks([rows]), profiles, False
     return bookmarks, profiles, True
 
 
@@ -117,10 +125,15 @@ async def api_bookmarks(request: web.Request) -> web.Response:
     current = _current_profile(app)
     bands, unassigned, _ = build_view(bookmarks, profiles, current)
     message = state.message
+    admin = app[ADMIN_KEY]
     if limited and state.reachable:
-        message = (
-            "Showing only the receiver's current band. Mount OpenWebRX's data folder to see all bookmarks."
-        )
+        if admin.enabled and admin.error:
+            message = f"Showing only the receiver's current band: {admin.error}."
+        else:
+            message = (
+                "Showing only the receiver's current band. Mount OpenWebRX's data folder, "
+                "or set OWRX_ADMIN_USER and OWRX_ADMIN_PASSWORD, to see all bookmarks."
+            )
     return web.json_response(
         {
             "receiver": {
@@ -204,6 +217,7 @@ async def _on_startup(app: web.Application) -> None:
     app[HTTP_KEY] = http
     probe = ReceiverProbe(http, config)
     app[PROBE_KEY] = probe
+    app[ADMIN_KEY] = AdminBookmarks(http, config)
     catalog = app[CATALOG_KEY]
 
     def profiles():
@@ -212,7 +226,12 @@ async def _on_startup(app: web.Application) -> None:
     manager = SessionManager(http, config, profiles, on_live=probe.note_live)
     app[SESSIONS_KEY] = manager
     manager.start_cleanup()
-    if not catalog.has_data_dir:
+    if not catalog.has_data_dir and config.owrx_admin_user:
+        log.info(
+            "OpenWebRX data dir %s not found; reading bookmarks through the admin login (user %s)",
+            config.owrx_data_dir, config.owrx_admin_user,
+        )
+    elif not catalog.has_data_dir:
         log.warning(
             "OpenWebRX data dir %s not found; bookmarks limited to the receiver's current band",
             config.owrx_data_dir,
