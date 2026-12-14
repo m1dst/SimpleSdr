@@ -1,5 +1,11 @@
-# SimpleSdr behind Caddy (Caddy installed on the Pi, SimpleSdr published on 127.0.0.1:8080).
-# Add ONE of the variants below to /etc/caddy/Caddyfile, then: sudo systemctl reload caddy
+# SimpleSdr behind Caddy. Add ONE of the variants below to your Caddyfile.
+#
+# Caddy installed on the Pi (apt/binary): SimpleSdr is at 127.0.0.1:8080, as written below.
+#   Reload with: sudo systemctl reload caddy
+# Caddy running in Docker: 127.0.0.1 would be the Caddy container itself. Deploy SimpleSdr with
+#   docker-compose.caddy.yml (joins Caddy's network) and write  reverse_proxy simplesdr:8080
+#   instead of 127.0.0.1:8080. Reload with: docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
+#   (hash a password with: docker exec -it <caddy-container> caddy hash-password)
 #
 # flush_interval -1 is important: it sends the live audio stream to the phone immediately
 # instead of buffering it.

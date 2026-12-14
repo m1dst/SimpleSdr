@@ -137,12 +137,27 @@ visibility**. Otherwise, add GHCR credentials to Portainer under **Registries**.
 
 ### Caddy (already on your Pi)
 
-Copy one variant from [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) into
-`/etc/caddy/Caddyfile`, then run `sudo systemctl reload caddy`. There are two variants:
+Copy one variant from [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) into your
+Caddyfile and reload Caddy. There are two variants:
 
 - **Own hostname:** `radio.example.com { reverse_proxy 127.0.0.1:8080 { flush_interval -1 } }`
 - **Path prefix:** use `handle_path /radio/* { … }` inside an existing site. The app needs no
   prefix setting because all its links are relative.
+
+**Caddy installed on the Pi** (apt or binary): use the example as it is, with `reverse_proxy
+127.0.0.1:8080`, and reload with `sudo systemctl reload caddy`.
+
+**Caddy running in Docker:** inside the Caddy container, `127.0.0.1` is Caddy itself, so it
+can't reach SimpleSdr that way. Put both on the same Docker network instead:
+
+1. Find Caddy's network:
+   `docker inspect <caddy-container> --format '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}'`.
+   If it only shows `bridge`, create one (`docker network create caddy`), and add it to Caddy's own
+   compose/stack so it stays after a redeploy.
+2. Deploy SimpleSdr with [docker-compose.caddy.yml](docker-compose.caddy.yml) instead of
+   `docker-compose.yml`, and set `CADDY_NETWORK` to that network's name.
+3. In the Caddyfile write `reverse_proxy simplesdr:8080`, then
+   `docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile`.
 
 Keep `flush_interval -1`. Without it, Caddy may hold back the live audio. For a password, add the
 `basic_auth` block from the example and create the hash with `caddy hash-password`.
