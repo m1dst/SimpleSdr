@@ -88,8 +88,8 @@ async def manifest(request: web.Request) -> web.Response:
         "start_url": "./",
         "scope": "./",
         "display": "standalone",
-        "background_color": "#0f1720",
-        "theme_color": "#0f1720",
+        "background_color": "#131210",
+        "theme_color": "#131210",
         "icons": [{"src": "static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
     }
     if bm is not None:

@@ -59,6 +59,16 @@
     return (hz / 1e3).toFixed(1).replace(/\.0$/, "") + " kHz";
   }
 
+  // Row readout: "124.500" over "MHz", like a receiver display (at least 3 decimals).
+  function freqParts(hz) {
+    if (hz >= 1e6) {
+      var mhz = (hz / 1e6).toFixed(4);
+      if (mhz.slice(-1) === "0") mhz = mhz.slice(0, -1);
+      return { num: mhz, unit: "MHz" };
+    }
+    return { num: (hz / 1e3).toFixed(1).replace(/\.0$/, ""), unit: "kHz" };
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -116,13 +126,13 @@
     groups.forEach(function (band) {
       var section = el("section", "band");
       var h = el("h2", null, band.name);
-      if (band.current) h.appendChild(el("span", "tuned", "• tuned"));
+      if (band.current) h.appendChild(el("span", "tuned", "Tuned"));
       section.appendChild(h);
       band.bookmarks.forEach(function (bm) {
         bookmarks[bm.id] = bm;
         var row = renderRow(bm);
         row.dataset.search = [
-          bm.name, formatFreq(bm.frequency), bm.mode_label || "", bm.modulation, band.name
+          bm.name, formatFreq(bm.frequency), freqParts(bm.frequency).num, bm.mode_label || "", bm.modulation, band.name
         ].join(" ");
         section.appendChild(row);
       });
@@ -269,15 +279,18 @@
     var row = el("button", "bm");
     row.type = "button";
     row.dataset.id = bm.id;
-    var dot = el("span", "state-dot");
+    var parts = freqParts(bm.frequency);
+    var freq = el("span", "bm-freq", parts.num);
+    freq.appendChild(el("span", "bm-unit", parts.unit));
     var main = el("div", "bm-main");
     main.appendChild(el("div", "bm-name", bm.name));
-    var sub = formatFreq(bm.frequency);
-    if (!bm.playable) sub += " · " + (REASONS[bm.unplayable_reason] || "Not playable");
-    main.appendChild(el("div", "bm-sub", sub));
-    row.appendChild(dot);
+    if (!bm.playable) {
+      main.appendChild(el("div", "bm-sub", REASONS[bm.unplayable_reason] || "Not playable"));
+    }
+    row.appendChild(el("span", "state-dot"));
+    row.appendChild(freq);
     row.appendChild(main);
-    row.appendChild(el("span", "badge", bm.mode_label || bm.modulation.toUpperCase()));
+    row.appendChild(el("span", "mode", bm.mode_label || bm.modulation.toUpperCase()));
     if (!bm.playable) {
       row.setAttribute("aria-disabled", "true");
     }
@@ -313,7 +326,8 @@
     playerEl.hidden = false;
     nowName.textContent = current.name;
     nowState.className = "state-dot state-" + next;
-    var detail = formatFreq(current.frequency) + " · " + (current.mode_label || current.modulation);
+    var fp = freqParts(current.frequency);
+    var detail = fp.num + " " + fp.unit + " · " + (current.mode_label || current.modulation);
     if (next === "connecting") detail = "Connecting… " + detail;
     if (next === "error") detail = message || "Playback failed. Tap the bookmark to retry.";
     nowDetail.textContent = detail;
