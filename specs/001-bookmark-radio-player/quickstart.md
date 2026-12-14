@@ -25,6 +25,17 @@ docker buildx build --platform linux/arm64,linux/arm/v7,linux/amd64 .
 
 Expected: all tests pass and the image builds for all three platforms.
 
+### A2. Hands-on UI check with demo mode (no receiver needed)
+
+```bash
+python -m simplesdr.demo          # or: docker run --rm -p 8080:8080 ghcr.io/m1dst/simplesdr python -m simplesdr.demo
+```
+
+It serves the real app against the same fake OpenWebRX the tests use (`simplesdr.demo.FakeReceiver`),
+with demo bookmarks in three bands, one ACARS entry (no audio), and one outside every band. Open the
+printed LAN address on a phone and run the section C checks. Expected: every playable station
+plays its own steady tone; switching between FM, Air and 2m changes the band without a reconnect.
+
 ## B. Run on the Pi
 
 **Plain Docker.** Copy `stack.env.example` to `.env` and set `OWRX_URL` and

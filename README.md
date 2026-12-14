@@ -36,6 +36,31 @@ When you tap a bookmark, SimpleSdr:
 
 It only connects while someone is listening, and disconnects 15 s after you stop.
 
+## Try it first (demo mode, no radio needed)
+
+Demo mode runs the app against a built-in fake OpenWebRX. You get three bands of made-up
+bookmarks, and each station plays its own test tone. You can try the list, search, band switching,
+lock-screen controls and pinning on your phone before you set anything up.
+
+With Docker (any PC, or the Pi):
+
+```bash
+docker run --rm -p 8080:8080 ghcr.io/m1dst/simplesdr python -m simplesdr.demo
+```
+
+Or from a checkout (needs `lame` or `ffmpeg` on PATH):
+
+```bash
+pip install -e . && python -m simplesdr.demo      # PORT=9000 to use another port
+```
+
+It prints the addresses to open. On your phone, use the one for your Wi-Fi network (e.g.
+`http://192.168.1.20:8080/`). On Windows, allow Python through the firewall when asked.
+
+Over plain `http://` on your home network, some phone features are limited: Android may offer only
+a shortcut instead of a full app icon, and auto-start from a pinned icon may need a tap. Behind
+Caddy with `https://` everything works as described above.
+
 ## Install
 
 ### 1. Find OpenWebRX's data folder
