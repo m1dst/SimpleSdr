@@ -152,6 +152,7 @@ class FakeReceiver:
     remote_config: bool = True  # False: Plus refusing logins from a non-local address (403)
     sessions: set = field(default_factory=set)
     logins: int = 0
+    plus_order: bool = False  # OpenWebRX+ sends bookmarks before profiles
 
     def __post_init__(self) -> None:
         self.profiles: dict[str, Profile] = {p.id: p for p in parse_profiles(self.settings)}
@@ -212,10 +213,16 @@ class FakeReceiver:
             return ws
         self.clients.add(ws)
         await ws.send_str(self.config_msg())
-        await ws.send_str(json.dumps({"type": "profiles", "value": [
+        profiles_msg = json.dumps({"type": "profiles", "value": [
             {"id": p.id, "name": p.name} for p in self.profiles.values()
-        ]}))
-        await ws.send_str(self.bookmarks_msg())
+        ]})
+        if self.plus_order:
+            await ws.send_str(self.bookmarks_msg())
+            await asyncio.sleep(0.05)  # Plus sends bands/features/modes in between
+            await ws.send_str(profiles_msg)
+        else:
+            await ws.send_str(profiles_msg)
+            await ws.send_str(self.bookmarks_msg())
         audio_task: asyncio.Task | None = None
         params: dict = {}
         try:

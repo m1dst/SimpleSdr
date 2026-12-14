@@ -106,8 +106,8 @@ class ReceiverProbe:
             try:
                 await conn.connect()
                 # profiles and bookmarks follow the first config; don't race them
-                if not await conn.wait_for_bookmarks(min(3.0, self._config.connect_timeout)):
-                    log.info("fallback snapshot: receiver sent no bookmarks list")
+                if not await conn.wait_for_lists(min(3.0, self._config.connect_timeout)):
+                    log.info("fallback snapshot: receiver did not send both its profiles and bookmarks")
                 self._snapshot = WsSnapshot(conn.profiles, conn.bookmarks, conn.profile_id, time.monotonic())
                 self.note_live(conn.profile_id)
             except ReceiverError as exc:

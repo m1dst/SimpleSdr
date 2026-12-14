@@ -56,6 +56,15 @@ async def test_lists_every_band_via_login(make_client, rx):
     assert rx.logins == 1
 
 
+async def test_bands_with_plus_message_order(make_client, rx):
+    # OpenWebRX+ sends `bookmarks` before `profiles`; the band list must still be complete
+    rx.plus_order = True
+    client = await make_client()
+    body = await (await client.get("/api/bookmarks")).json()
+    assert {band["profile"] for band in body["bands"]} == {"rtl|fm", "rtl|air"}
+    assert names(body) == VALID
+
+
 async def test_plays_a_bookmark_from_another_band(make_client, rx):
     client = await make_client()
     await client.get("/api/bookmarks")

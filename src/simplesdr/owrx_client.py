@@ -62,7 +62,10 @@ class OwrxConnection:
         self.config: dict = {}
         self.profiles: list[dict] = []
         self.bookmarks: list[dict] = []
-        self.bookmarks_seen = False  # a `bookmarks` message has arrived (it follows `profiles`)
+        # Set when each list has arrived. Order differs: OpenWebRX 1.x sends profiles before
+        # bookmarks, OpenWebRX+ sends bookmarks first.
+        self.profiles_seen = False
+        self.bookmarks_seen = False
         self._config_changed = asyncio.Condition()
         self._audio: asyncio.Queue = asyncio.Queue(maxsize=200)
         self._closed = asyncio.Event()
@@ -195,13 +198,13 @@ class OwrxConnection:
 
         await asyncio.wait_for(waiter(), timeout)
 
-    async def wait_for_bookmarks(self, timeout: float) -> bool:
-        """Wait until the current band's bookmarks (and so the profiles list) have arrived."""
+    async def wait_for_lists(self, timeout: float) -> bool:
+        """Wait until both the profiles list and the current band's bookmarks have arrived."""
         try:
-            await self._wait_for(lambda: self.bookmarks_seen, timeout)
+            await self._wait_for(lambda: self.profiles_seen and self.bookmarks_seen, timeout)
         except asyncio.TimeoutError:
             return False
-        return self.bookmarks_seen
+        return self.profiles_seen and self.bookmarks_seen
 
     async def _notify(self) -> None:
         async with self._config_changed:
@@ -251,6 +254,8 @@ class OwrxConnection:
             await self._notify()
         elif kind == "profiles" and isinstance(value, list):
             self.profiles = value
+            self.profiles_seen = True
+            await self._notify()
         elif kind == "bookmarks" and isinstance(value, list):
             self.bookmarks = value
             self.bookmarks_seen = True
