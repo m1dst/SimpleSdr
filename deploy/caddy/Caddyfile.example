@@ -5,17 +5,20 @@
 # instead of buffering it.
 
 # --- Variant 1: own hostname --------------------------------------------------------------
-radio.example.com {
+# Change the hostname to your own. DNS must point at your public IP and ports 80/443 must reach
+# the Pi, so Caddy can get the HTTPS certificate.
+radio.m1dst.co.uk {
+	# Password (recommended when reachable from the internet; remove the block to disable).
+	# The hash below is a placeholder that matches no password: replace it with the output of
+	#   caddy hash-password
+	# (On Caddy older than 2.8 the directive is spelled "basicauth".)
+	basic_auth {
+		james $2a$14$Zkx19XLiW6VYouLHR5NmfOFU0z2GTNmpkT/5qqR7hx4IjWJPDhjvG
+	}
+
 	reverse_proxy 127.0.0.1:8080 {
 		flush_interval -1
 	}
-
-	# Optional password (recommended when reachable from the internet).
-	# Create the hash with:  caddy hash-password
-	# (On Caddy older than 2.8 the directive is spelled "basicauth".)
-	# basic_auth {
-	# 	me $2a$14$REPLACE_WITH_HASH_FROM_caddy_hash-password
-	# }
 }
 
 # --- Variant 2: under a path of an existing site (e.g. https://pi.example.com/radio/) -----
