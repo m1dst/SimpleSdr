@@ -105,7 +105,9 @@ class ReceiverProbe:
             conn = OwrxConnection(self._http, self._config)
             try:
                 await conn.connect()
-                await asyncio.sleep(0.5)  # profiles/bookmarks follow the first config
+                # profiles and bookmarks follow the first config; don't race them
+                if not await conn.wait_for_bookmarks(min(3.0, self._config.connect_timeout)):
+                    log.info("fallback snapshot: receiver sent no bookmarks list")
                 self._snapshot = WsSnapshot(conn.profiles, conn.bookmarks, conn.profile_id, time.monotonic())
                 self.note_live(conn.profile_id)
             except ReceiverError as exc:
