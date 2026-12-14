@@ -23,7 +23,7 @@ class ReceiverState:
     reachable: bool = False
     current_profile: str | None = None
     message: str | None = None
-    checked_at: float = 0.0
+    checked_at: float = float("-inf")  # monotonic() can be < TTL right after boot
 
 
 @dataclass
@@ -31,7 +31,7 @@ class WsSnapshot:
     profiles: list[dict] = field(default_factory=list)
     bookmarks: list[dict] = field(default_factory=list)
     current_profile: str | None = None
-    taken_at: float = 0.0
+    taken_at: float = float("-inf")
 
 
 def profiles_from_status(status: dict, ws_profiles: list[dict]) -> list[Profile]:

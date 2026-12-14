@@ -131,7 +131,7 @@ class SessionManager:
         self.sessions: dict[str, Session] = {}
         self._live_streams: set[Stream] = set()  # until their encoder has fully exited
         self._switch_lock = asyncio.Lock()
-        self._last_switch = 0.0
+        self._last_switch = float("-inf")  # monotonic() starts near 0 at boot
         self._cleanup_task: asyncio.Task | None = None
 
     # -- public API -----------------------------------------------------------

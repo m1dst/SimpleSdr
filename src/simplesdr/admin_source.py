@@ -89,8 +89,8 @@ class AdminBookmarks:
         self._config = config
         self._session: str = ""
         self._bookmarks: list[dict] | None = None
-        self._fetched_at = 0.0
-        self._failed_at = 0.0
+        self._fetched_at = float("-inf")
+        self._failed_at = float("-inf")
         self.error: str | None = None
         self._lock = asyncio.Lock()
 
