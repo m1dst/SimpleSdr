@@ -12,7 +12,25 @@ No endpoint requires authentication; protection is the proxy's job (FR-021).
 ## `GET ./` (index)
 
 Returns the single-page UI (`text/html`). Static assets live under `static/` and are referenced
-relatively. The manifest (`static/manifest.webmanifest`) lets the page be added to the home screen.
+relatively.
+
+- **Query `play={bookmark_id}`** (optional, FR-023): the page starts that bookmark on load.
+  - The server renders the page title and the `<link rel="manifest">` for that bookmark, so the
+    home-screen shortcut is named after it and reopens this link.
+  - If the id is unknown, the generic page is served, and the client reports the missing station.
+- **Query `q=...`** (optional): pre-fills the search box (FR-022).
+
+## `GET manifest.webmanifest`
+
+Web app manifest (`application/manifest+json`, `Cache-Control: no-cache`).
+
+- **Without parameters**: the generic app, with `start_url` `./`.
+- **With `play={bookmark_id}`** of a known bookmark:
+  - `name` and `short_name` are the bookmark name;
+  - `start_url` is `./?play={id}`;
+  - `id` is `./?play={id}`, so each pinned station is a separate home-screen app.
+
+  An unknown id gives the generic manifest.
 
 ## `GET api/bookmarks`
 

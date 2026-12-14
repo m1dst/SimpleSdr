@@ -78,6 +78,62 @@ for at least 5 minutes.
 
 ---
 
+### User Story 4 - Find a bookmark quickly (Priority: P4)
+
+The listener has hundreds of bookmarks. They type part of a name, a frequency or a mode into a
+search box at the top, and the list immediately narrows to matching bookmarks. Tapping a result
+plays it as usual.
+
+**Why this priority**: With a long list (about 300 bookmarks in practice), scrolling to a station
+is slow on a phone. The other stories work without it.
+
+**Independent Test**: With many bookmarks loaded, type a fragment of a name, then a frequency, then a
+mode, and check that only matching bookmarks remain visible each time.
+
+**Acceptance Scenarios**:
+
+1. **Given** the list is shown, **When** the listener types "tower", **Then** only bookmarks whose
+   name, band or mode contains "tower" remain, ignoring upper/lower case and accents.
+2. **Given** the list is shown, **When** the listener types "145.5", **Then** bookmarks whose
+   frequency, as displayed, contains "145.5" remain.
+3. **Given** the listener types two words, e.g. "fm 98", **When** the list filters, **Then** only
+   bookmarks matching both words remain.
+4. **Given** nothing matches, **When** the listener finishes typing, **Then** the page says no
+   bookmarks match and offers to clear the search.
+5. **Given** a search is active, **When** the list refreshes (reload, receiver back online),
+   **Then** the search stays applied.
+
+---
+
+### User Story 5 - One-tap station on the home screen (Priority: P5)
+
+The listener pins a favourite station to their phone's home screen, each station with its own icon
+and name. Opening that icon goes straight to the station and starts playing, connecting the
+receiver and switching band if needed, without having to find the station in the list.
+
+**Why this priority**: It turns a favourite station into a one-tap radio button. Everything else
+works without it.
+
+**Independent Test**: Pin a station, close the browser, open the home-screen icon, and confirm the
+station plays. If the browser blocks sound on launch, confirm a single tap on the "Tap to listen"
+button starts it.
+
+**Acceptance Scenarios**:
+
+1. **Given** a station is playing, **When** the listener chooses "Pin to home screen",
+   **Then** the page shows how to add it to the home screen, and the added icon carries the station's
+   name.
+2. **Given** a pinned icon, **When** the listener opens it and the browser allows sound on launch,
+   **Then** the station starts playing without any further tap.
+3. **Given** a pinned icon, **When** the listener opens it and the browser blocks sound on launch,
+   **Then** one large "Tap to listen to <station>" control is shown, and one tap starts playback.
+4. **Given** a pinned icon whose bookmark was since renamed or deleted in OpenWebRX, **When** it is
+   opened, **Then** the page says the pinned station no longer exists and shows the normal list.
+5. **Given** a pinned icon is opened while the receiver is offline, **When** the receiver becomes
+   reachable, **Then** the station starts (or the tap-to-listen control appears) without reloading.
+
+---
+
 ### Edge Cases
 
 - The receiver is offline or unreachable when the page is opened: a clear message is shown
@@ -134,6 +190,14 @@ for at least 5 minutes.
   background, and MUST be controllable (at least pause/stop) from the phone's lock-screen media
   controls, showing the bookmark name there.
 - **FR-017**: The list MUST group or label bookmarks by band so the listener can find them.
+- **FR-023**: Each bookmark MUST have a link that opens the page and starts that bookmark. Adding that
+  link to the home screen MUST create a separate shortcut named after the bookmark, which opens
+  that link. Opening it MUST start playback automatically where the browser allows sound on launch.
+  Otherwise it MUST show a single tap-to-listen control (constitution II).
+- **FR-022**: The page MUST offer a search box that, as the listener types, filters the list to
+  bookmarks whose name, displayed frequency, mode or band contains every entered word
+  (case- and accent-insensitive). Bands with no matches are hidden, and a "no matches" message
+  with a way to clear the search is shown when nothing matches.
 - **FR-018**: The project MUST publish a stack definition that can be deployed unchanged as a
   Portainer stack (pasted into the web editor or pulled from the Git repository), with all
   settings supplied as stack environment variables.
@@ -201,3 +265,5 @@ for at least 5 minutes.
 - Q: Must audio continue with the screen locked / in background? → A: Yes, required.
 - Added by user: publish what is needed to deploy as a Portainer stack and to expose it via the
   existing Caddy reverse proxy or Cloudflare (FR-018 to FR-021).
+- Added by user: a search over the bookmark list (User Story 4, FR-022).
+- Added by user: pin a station to the home screen so it starts directly (User Story 5, FR-023).

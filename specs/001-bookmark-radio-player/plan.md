@@ -149,5 +149,15 @@ same aiohttp app, so there is no separate frontend project and no build step.
   bind-mount syntax would otherwise create an empty `/etc/openwebrx` on hosts without OpenWebRX+.
 - **Building the Pi image.** The Dockerfile uses a wheel-building stage, so armv7 builds work even
   where aiohttp has no prebuilt wheels.
+- **Pinned stations (US5).**
+  - Each station has its own manifest: `id` and `start_url` are `./?play=<id>`, so every pinned
+    station is a separate home-screen app.
+  - The server renders the station name into `<title>`, the Apple title and the manifest link.
+  - While the pin sheet is open, the client swaps the URL and manifest to the station.
+  - Audio auto-starts on open. If the browser blocks it (`NotAllowedError`, always on iOS), a
+    full-screen tap-to-listen button appears (constitution v1.2.0, principle II).
+  - Checked in mobile-emulated Edge with sound both blocked and allowed.
+- **Stream shutdown tracking.** The session manager tracks every stream until its encoder has
+  exited, so shutdown never leaves an orphaned encoder process.
 - **Superseded requests.** A stream request replaced by a newer one for the same session returns
   **409 `superseded`**. This is an addition to the contract's error list.

@@ -7,16 +7,22 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SimpleSdr">
   <title>SimpleSdr</title>
-  <link rel="manifest" href="static/manifest.webmanifest">
+  <link id="manifest-link" rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="static/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="static/icon.svg">
   <link rel="stylesheet" href="static/app.css">
 </head>
 <body>
   <header class="top">
-    <h1>SimpleSdr</h1>
-    <button id="refresh" class="icon-btn" type="button" aria-label="Reload bookmarks">&#x21bb;</button>
+    <div class="top-row">
+      <h1>SimpleSdr</h1>
+      <button id="refresh" class="icon-btn" type="button" aria-label="Reload bookmarks">&#x21bb;</button>
+    </div>
+    <input id="search" class="search" type="search" placeholder="Search name, frequency or mode"
+           aria-label="Search bookmarks" autocomplete="off" autocorrect="off" autocapitalize="off"
+           spellcheck="false" enterkeyhint="search">
   </header>
 
   <div id="banner" class="banner" role="status" hidden></div>
@@ -32,6 +38,7 @@
         <div id="now-name" class="now-name"></div>
         <div id="now-detail" class="now-detail"></div>
       </div>
+      <button id="pin" class="icon-btn" type="button" aria-label="Pin this station to the home screen" title="Pin to home screen">&#x1F4CC;</button>
       <button id="stop" class="stop-btn" type="button" aria-label="Stop">&#x25A0;</button>
     </div>
     <label id="volume-row" class="volume">
@@ -40,7 +47,28 @@
     </label>
   </footer>
 
+  <!-- Shown when the browser blocks sound on launch of a pinned station (constitution II). -->
+  <div id="tap-overlay" class="overlay" hidden>
+    <button id="tap-play" class="tap-play" type="button">
+      <span class="tap-icon" aria-hidden="true">&#x25B6;</span>
+      <span id="tap-name" class="tap-name"></span>
+      <span class="tap-hint">Tap to listen</span>
+    </button>
+  </div>
+
+  <div id="pin-sheet" class="overlay" role="dialog" aria-modal="true" aria-labelledby="pin-title" hidden>
+    <div class="sheet">
+      <h2 id="pin-title">Pin “<span id="pin-name"></span>”</h2>
+      <ol id="pin-steps" class="pin-steps"></ol>
+      <p class="pin-note">The new icon opens this station directly. On iPhone and iPad, Safari needs one tap to start the sound.</p>
+      <label class="pin-link-label" for="pin-link">Link</label>
+      <input id="pin-link" class="pin-link" type="text" readonly>
+      <button id="pin-done" class="sheet-btn" type="button">Done</button>
+    </div>
+  </div>
+
   <audio id="audio" preload="none"></audio>
+  <script src="static/search.js"></script>
   <script src="static/app.js"></script>
 </body>
 </html>

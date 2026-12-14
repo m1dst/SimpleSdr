@@ -57,6 +57,9 @@ Expected:
 | C9 | Edge | In the OpenWebRX UI, switch band while SimpleSdr plays a bookmark from the old band | SimpleSdr stops and says the receiver was switched to another band. |
 | C10 | FR-013 | Stop playback, wait 20 s, then check the OpenWebRX client count | SimpleSdr has no client connected. The SDR stops if nobody else is using it. |
 | C11 | Plus only | Play a broadcast-FM (`bcfm`) bookmark on OpenWebRX+ | Clean mono audio. This verifies the unverified stereo ADPCM layout (research R4). |
+| C12 | US4 | Type a name fragment, then a frequency (e.g. `145.5`), then two words (`fm 98`), then nonsense | The list narrows each time. Bands without matches disappear. Nonsense shows "No bookmarks match" with a Clear button. |
+| C13 | US5 | Play a station, tap 📌, then follow the shown steps (iOS: Share → Add to Home Screen; Android: ⋮ → Add to Home screen / Install) | The new home-screen icon has the station's name. Pin a second station: you get a second, separate icon. |
+| C14 | US5 | Fully close the browser and open the pinned icon (repeat with the receiver tuned to another band) | Android: the station starts on its own (band switches if needed). iOS: one "Tap to listen" button appears, and one tap plays it. Never a silent "playing". |
 
 ## D. Behind Caddy (host install)
 

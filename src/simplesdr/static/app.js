@@ -12,6 +12,19 @@
   var stopBtn = document.getElementById("stop");
   var volume = document.getElementById("volume");
   var volumeRow = document.getElementById("volume-row");
+  var searchInput = document.getElementById("search");
+  var topEl = document.querySelector(".top");
+  var Search = window.SimpleSdrSearch;
+  var tapOverlay = document.getElementById("tap-overlay");
+  var tapPlayBtn = document.getElementById("tap-play");
+  var tapName = document.getElementById("tap-name");
+  var pinBtn = document.getElementById("pin");
+  var pinSheet = document.getElementById("pin-sheet");
+  var pinName = document.getElementById("pin-name");
+  var pinSteps = document.getElementById("pin-steps");
+  var pinLink = document.getElementById("pin-link");
+  var manifestLink = document.getElementById("manifest-link");
+  var appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
 
   var REASONS = {
     not_covered: "Not covered by any receiver band",
@@ -23,6 +36,11 @@
   var current = null;       // selected bookmark
   var state = "stopped";    // stopped | connecting | playing | error
   var retryTimer = null;
+  var noMatchEl = null;
+  var urlParams = new URLSearchParams(window.location.search);
+  var pinnedId = urlParams.get("play");   // FR-023: station to start on open
+  var pinPending = !!pinnedId;
+  var tapTarget = null;
 
   function makeSessionId() {
     var bytes = new Uint8Array(12);
@@ -92,6 +110,7 @@
     if (!groups.length) {
       listEl.appendChild(el("p", "empty",
         "No bookmarks yet. Add bookmarks in OpenWebRX, then reload this page."));
+      maybeAutostart(rx);
       return;
     }
     groups.forEach(function (band) {
@@ -101,12 +120,150 @@
       section.appendChild(h);
       band.bookmarks.forEach(function (bm) {
         bookmarks[bm.id] = bm;
-        section.appendChild(renderRow(bm));
+        var row = renderRow(bm);
+        row.dataset.search = [
+          bm.name, formatFreq(bm.frequency), bm.mode_label || "", bm.modulation, band.name
+        ].join(" ");
+        section.appendChild(row);
       });
       listEl.appendChild(section);
     });
+    noMatchEl = el("div", "empty");
+    noMatchEl.appendChild(el("span", null, "No bookmarks match your search."));
+    var clear = el("button", null, "Clear search");
+    clear.type = "button";
+    clear.addEventListener("click", function () {
+      searchInput.value = "";
+      applySearch();
+      searchInput.focus();
+    });
+    noMatchEl.appendChild(clear);
+    noMatchEl.hidden = true;
+    listEl.appendChild(noMatchEl);
+    applySearch();
     updateRows();
+    maybeAutostart(rx);
   }
+
+  // ---------------------------------------------------------------- pinned station (FR-023)
+  function maybeAutostart(rx) {
+    if (!pinPending) return;
+    if (!rx.reachable) return; // wait: render() runs again on the next retry
+    pinPending = false;
+    var bm = bookmarks[pinnedId];
+    if (!bm) {
+      showBanner("The pinned station no longer exists in OpenWebRX (renamed or deleted?). Pick one below.", true);
+      return;
+    }
+    if (!bm.playable) {
+      showBanner("The pinned station can't be played: " + (REASONS[bm.unplayable_reason] || "not playable") + ".", true);
+      return;
+    }
+    var row = listEl.querySelector('.bm[data-id="' + bm.id + '"]');
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: "center" });
+    play(bm);
+  }
+
+  function showTapToPlay(bm) {
+    tapTarget = bm;
+    tapName.textContent = bm.name;
+    tapOverlay.hidden = false;
+    tapPlayBtn.focus();
+  }
+
+  tapPlayBtn.addEventListener("click", function () {
+    tapOverlay.hidden = true;
+    if (tapTarget) play(tapTarget);  // a real tap: browsers allow sound now
+  });
+
+  // ---- pin to home screen
+  var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+    window.navigator.standalone === true;
+  if (isStandalone) pinBtn.hidden = true; // no "Add to Home Screen" inside an installed app
+  var pinRestore = null;
+
+  function pinInstructions() {
+    var ua = navigator.userAgent || "";
+    var ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    if (ios) {
+      return ["Tap the Share button (square with an arrow) in Safari's toolbar.",
+              "Choose “Add to Home Screen”.", "Tap “Add”."];
+    }
+    if (/Android/.test(ua)) {
+      return ["Open the browser menu (⋮ at the top right).",
+              "Choose “Add to Home screen” or “Install app”.", "Confirm."];
+    }
+    return ["Use your browser's “Add to Home screen” / “Install” option, or bookmark the link below."];
+  }
+
+  function openPinSheet() {
+    if (!current) return;
+    var base = window.location.href.split(/[?#]/)[0];
+    var link = base + "?play=" + encodeURIComponent(current.id);
+    pinRestore = {
+      url: window.location.href, manifest: manifestLink.getAttribute("href"),
+      title: document.title, apple: appleTitle ? appleTitle.getAttribute("content") : null
+    };
+    // While the sheet is open, this page *is* the station: the browser's "Add to Home Screen"
+    // picks up this URL, title and manifest.
+    history.replaceState(null, "", "?play=" + encodeURIComponent(current.id));
+    manifestLink.setAttribute("href", "manifest.webmanifest?play=" + encodeURIComponent(current.id));
+    document.title = current.name + " · SimpleSdr";
+    if (appleTitle) appleTitle.setAttribute("content", current.name);
+    pinName.textContent = current.name;
+    pinSteps.textContent = "";
+    pinInstructions().forEach(function (step) { pinSteps.appendChild(el("li", null, step)); });
+    pinLink.value = link;
+    pinSheet.hidden = false;
+  }
+
+  function closePinSheet() {
+    pinSheet.hidden = true;
+    if (!pinRestore) return;
+    history.replaceState(null, "", pinRestore.url);
+    manifestLink.setAttribute("href", pinRestore.manifest);
+    document.title = pinRestore.title;
+    if (appleTitle && pinRestore.apple != null) appleTitle.setAttribute("content", pinRestore.apple);
+    pinRestore = null;
+  }
+
+  pinBtn.addEventListener("click", openPinSheet);
+  document.getElementById("pin-done").addEventListener("click", closePinSheet);
+  pinLink.addEventListener("focus", function () { pinLink.select(); });
+
+  // ---------------------------------------------------------------- search (FR-022)
+  function applySearch() {
+    var query = searchInput.value;
+    var any = false;
+    var sections = listEl.querySelectorAll(".band");
+    Array.prototype.forEach.call(sections, function (section) {
+      var visible = 0;
+      Array.prototype.forEach.call(section.querySelectorAll(".bm"), function (row) {
+        var hit = Search.matches(row.dataset.search, query);
+        row.hidden = !hit;
+        if (hit) visible++;
+      });
+      section.hidden = visible === 0;
+      if (visible) any = true;
+    });
+    if (noMatchEl) noMatchEl.hidden = any || !sections.length;
+  }
+
+  // ?q=... pre-fills the search, so a filtered view can be bookmarked on the phone.
+  try {
+    searchInput.value = new URLSearchParams(window.location.search).get("q") || "";
+  } catch (e) { /* very old browser */ }
+  searchInput.addEventListener("input", applySearch);
+  searchInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") searchInput.blur(); // close the phone keyboard
+  });
+
+  // Band headers stick just below the (taller) header with the search box.
+  function syncHeaderHeight() {
+    document.documentElement.style.setProperty("--header-h", topEl.offsetHeight + "px");
+  }
+  window.addEventListener("resize", syncHeaderHeight);
+  syncHeaderHeight();
 
   function renderRow(bm) {
     var row = el("button", "bm");
@@ -174,7 +331,10 @@
     if (p && p.catch) {
       p.catch(function (err) {
         if (err && err.name === "NotAllowedError") {
-          setState("error", "Tap the bookmark again to start audio.");
+          // Browser blocked sound without a tap (e.g. iOS opening a pinned station):
+          // never leave a silent "playing" state; offer one big tap instead.
+          stop();
+          showTapToPlay(bm);
         }
         // other failures surface through the audio "error" event
       });

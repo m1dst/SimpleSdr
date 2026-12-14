@@ -5,8 +5,13 @@ A tiny web app for your phone. It lists the bookmarks from your
 one to listen. Audio keeps playing with the screen locked, and you can pause it from the lock screen.
 
 - One Docker container for a Raspberry Pi (arm64, armv7) or a PC (amd64).
-- Shows **all** your OpenWebRX bookmarks, grouped by band. Bookmarks in another band switch the
+- Shows **all** your OpenWebRX bookmarks, grouped by band, with a search box (name, frequency,
+  mode or band; `?q=airband` in the URL pre-fills it). Bookmarks in another band switch the
   receiver automatically.
+- **Pin a station to your home screen:** while it plays, tap 📌 and follow the steps. Each station
+  gets its own icon, and opening it starts that station (switching band if needed). On Android the
+  sound starts by itself. iPhone/iPad Safari always needs one tap to start sound, so you get one big
+  "Tap to listen" button.
 - Works on its own port, behind **Caddy** (own hostname or a `/radio/` path), or through a
   **Cloudflare Tunnel**.
 - No accounts. When it is reachable from the internet, protection comes from Caddy or Cloudflare
@@ -130,6 +135,7 @@ second stack.
 | "Showing only the receiver's current band" | The data folder isn't mounted. Check `OWRX_DATA_HOST_PATH`. |
 | "Receiver refused connection: Too many clients" | Raise `max_clients` in the OpenWebRX settings |
 | "Receiver did not switch band" | The profile is locked (OpenWebRX+). Set `OWRX_MAGIC_KEY`. |
+| Pinned icon says the station "no longer exists" | The bookmark was renamed, retuned or deleted in OpenWebRX (its link is based on name, frequency and mode). Pin it again. |
 | "No audio from receiver" | The SDR may be busy or failing. Check OpenWebRX's own page. Digital voice modes produce no audio without a signal. |
 | Audio starts late or stutters through Caddy | Make sure `flush_interval -1` is set |
 

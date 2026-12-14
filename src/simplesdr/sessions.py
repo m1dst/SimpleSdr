@@ -54,6 +54,7 @@ class Stream:
         self._audio_iter = None
         self._pump: asyncio.Task | None = None
         self.ended = asyncio.Event()
+        self.ended_callback: Callable[[], None] | None = None
 
     @property
     def current(self) -> bool:
@@ -84,6 +85,8 @@ class Stream:
             with contextlib.suppress(Exception):
                 await self._audio_iter.aclose()
         self.ended.set()
+        if self.ended_callback is not None:
+            self.ended_callback()
 
     async def _run_pump(self, timeout: float) -> None:
         assert self.encoder is not None and self._audio_iter is not None
@@ -126,6 +129,7 @@ class SessionManager:
             lambda rate: Mp3Encoder(binary, rate, config.audio_bitrate)
         )
         self.sessions: dict[str, Session] = {}
+        self._live_streams: set[Stream] = set()  # until their encoder has fully exited
         self._switch_lock = asyncio.Lock()
         self._last_switch = 0.0
         self._cleanup_task: asyncio.Task | None = None
@@ -205,6 +209,8 @@ class SessionManager:
                 raise
             sess.stream = stream
             sess.state = PLAYING
+            self._live_streams.add(stream)
+            stream.ended_callback = lambda st=stream: self._live_streams.discard(st)
             stream._pump = asyncio.create_task(self._pump_wrapper(stream), name=f"pump-{sess.id}")
             log.info("session %s playing %s (%d Hz %s)", sess.id, bm.name, bm.frequency, bm.modulation)
             return stream
@@ -237,10 +243,8 @@ class SessionManager:
     async def close(self) -> None:
         if self._cleanup_task is not None:
             self._cleanup_task.cancel()
-        streams = []
+        streams = list(self._live_streams)
         for sess in list(self.sessions.values()):
-            if sess.stream is not None:
-                streams.append(sess.stream)
             self._end_stream(sess)
             self._cancel_grace(sess)
             if sess.conn is not None:

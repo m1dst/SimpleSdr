@@ -3,13 +3,16 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import html
+import json
 import logging
+import re
 from pathlib import Path
 
 import aiohttp
 from aiohttp import web
 
-from .catalog import Catalog, build_view
+from .catalog import Bookmark, Catalog, build_view
 from .config import Config
 from .owrx_client import ReceiverBusy, ReceiverError
 from .sessions import SessionManager, Superseded
@@ -44,9 +47,64 @@ def _current_profile(app: web.Application) -> str | None:
     return app[SESSIONS_KEY].current_profile() or app[PROBE_KEY].state.current_profile
 
 
+BOOKMARK_ID = re.compile(r"^[0-9a-f]{12}$")
+APP_NAME = "SimpleSdr"
+_GENERIC_TITLE = f"<title>{APP_NAME}</title>"
+_GENERIC_MANIFEST_LINK = 'href="manifest.webmanifest"'
+_GENERIC_APPLE_TITLE = f'name="apple-mobile-web-app-title" content="{APP_NAME}"'
+
+
+async def _pinned_bookmark(request: web.Request) -> Bookmark | None:
+    """The bookmark named by ?play= (FR-023), if it exists."""
+    bookmark_id = request.query.get("play", "")
+    if not BOOKMARK_ID.match(bookmark_id):
+        return None
+    bookmarks, _, _ = await _catalog_data(request.app)
+    return next((b for b in bookmarks if b.id == bookmark_id), None)
+
+
 async def index(request: web.Request) -> web.StreamResponse:
     # Redirect "/prefix" to "/prefix/" is the proxy's job; we serve index for "/" only.
-    return web.FileResponse(STATIC_DIR / "index.html", headers={"Cache-Control": "no-cache"})
+    page = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+    bm = await _pinned_bookmark(request)
+    if bm is not None:
+        # Home-screen shortcut gets the station's name and reopens ?play=<id>.
+        name = html.escape(bm.name, quote=True)
+        page = (
+            page.replace(_GENERIC_TITLE, f"<title>{name} · {APP_NAME}</title>")
+            .replace(_GENERIC_MANIFEST_LINK, f'href="manifest.webmanifest?play={bm.id}"')
+            .replace(_GENERIC_APPLE_TITLE, f'name="apple-mobile-web-app-title" content="{name}"')
+        )
+    return web.Response(text=page, content_type="text/html", headers={"Cache-Control": "no-cache"})
+
+
+async def manifest(request: web.Request) -> web.Response:
+    bm = await _pinned_bookmark(request)
+    body = {
+        "name": APP_NAME,
+        "short_name": APP_NAME,
+        "description": "Tap a bookmark, hear your OpenWebRX receiver.",
+        "id": "./",
+        "start_url": "./",
+        "scope": "./",
+        "display": "standalone",
+        "background_color": "#0f1720",
+        "theme_color": "#0f1720",
+        "icons": [{"src": "static/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
+    }
+    if bm is not None:
+        body.update({
+            "name": bm.name,
+            "short_name": bm.name,
+            "description": f"{bm.name} on SimpleSdr",
+            "id": f"./?play={bm.id}",
+            "start_url": f"./?play={bm.id}",
+        })
+    return web.Response(
+        text=json.dumps(body, ensure_ascii=False),
+        content_type="application/manifest+json",
+        headers={"Cache-Control": "no-cache"},
+    )
 
 
 async def api_bookmarks(request: web.Request) -> web.Response:
@@ -177,6 +235,7 @@ def create_app(config: Config) -> web.Application:
     app[CONFIG_KEY] = config
     app[CATALOG_KEY] = Catalog(config.owrx_data_dir, config.owrx_etc_dir)
     app.router.add_get("/", index)
+    app.router.add_get("/manifest.webmanifest", manifest)
     app.router.add_get("/api/bookmarks", api_bookmarks)
     app.router.add_get("/stream/{bookmark_id}", stream_audio)
     app.router.add_get("/api/sessions/{session}", get_session)

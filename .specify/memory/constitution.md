@@ -1,9 +1,8 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 1.1.0 (MINOR: deployment constraints materially expanded)
-- Modified principles: none
-- Modified sections: Deployment & Operational Constraints (Portainer stacks, reverse-proxy
-  friendliness, Caddy and Cloudflare Tunnel examples, proxy-layer access control)
+- Version change: 1.1.0 → 1.2.0 (MINOR: principle II guidance materially expanded)
+- Modified principles: II. Mobile-First Listening. Playback may also start from opening a pinned
+  station shortcut. When the browser blocks that, a single tap-to-play control is required.
 - Added sections: none
 - Removed sections: none
 - Templates requiring updates: none (templates read the constitution at runtime)
@@ -30,8 +29,11 @@ Rationale: a small hobby tool stays maintainable only if scope and dependencies 
 
 - The UI MUST be usable one-handed on a phone screen 360 px wide with no horizontal scrolling.
 - Tap targets MUST be at least 44 × 44 CSS px.
-- Playback MUST work in current Safari on iOS and Chrome on Android, including the browsers'
-  autoplay rules (audio starts only from a user gesture).
+- Playback MUST work in current Safari on iOS and Chrome on Android, within the browsers'
+  autoplay rules. Audio starts only from a user action: tapping a bookmark, or opening a pinned
+  station shortcut. If the browser blocks sound on launch, the page MUST show one large
+  tap-to-play control. It MUST NEVER show a silent "playing" state, and MUST NOT try to work
+  around the browser's rules.
 - The page MUST NOT need a native app, plugin or account.
 
 Rationale: the phone is the main way the user will listen.
@@ -99,4 +101,4 @@ Versioning: MAJOR for removing or redefining a principle, MINOR for adding a pri
 materially expanding guidance, PATCH for wording fixes. Plans and task lists MUST be checked against
 the current version before implementation begins.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14
+**Version**: 1.2.0 | **Ratified**: 2026-12-14 | **Last Amended**: 2026-12-14

@@ -145,6 +145,46 @@ needed.
 
 ---
 
+## Phase 6b: User Story 4 — Find a bookmark quickly (P4, FR-022)
+
+**Goal**: A search box that narrows the list while typing.
+
+**Independent Test**: quickstart C12.
+
+- [X] T033 [P] [US4] Write the pure matching helpers in `src/simplesdr/static/search.js` (`normalize`, `tokens`, `matches(haystack, query)`): lower-case, accent-folded, every word must match. Loadable in the browser and in Node.
+- [X] T034 [US4] Add the search box to the header in `src/simplesdr/static/index.html` and `app.css`. It is sticky, 16 px text (so iOS doesn't zoom), and uses `type="search"` with no autocorrect.
+- [X] T035 [US4] Filter the rows in `src/simplesdr/static/app.js`: build a search text per row (name, formatted frequency, mode label, band). Hide rows and bands that don't match. Show a "no matches" message with a clear button. Re-apply the search after every list reload. Enter closes the keyboard.
+- [X] T036 [US4] Verify the helpers with Node, and add check C12 to `quickstart.md`. Done: the Node cases pass, and the real 297-bookmark list was rendered headless at 360 px with `?q=` searches.
+
+---
+
+## Phase 6c: User Story 5 — One-tap station on the home screen (P5, FR-023)
+
+**Goal**: A pinned home-screen icon per station that opens and plays it.
+
+**Independent Test**: quickstart C13–C14.
+
+- [X] T037 [US5] Tests in `tests/integration/test_pinning.py`:
+  - generic and per-bookmark `manifest.webmanifest` (name, start_url, id, content type);
+  - `GET /?play=` renders the station name into `<title>` and the manifest link, HTML-escaped;
+  - an unknown id serves the generic page.
+- [X] T038 [US5] Server in `src/simplesdr/app.py`:
+  - render `index.html` with the bookmark's title, Apple title and manifest link when `play` names a known bookmark;
+  - add a dynamic `GET manifest.webmanifest` route;
+  - remove `static/manifest.webmanifest` and point `index.html` at the relative `manifest.webmanifest`.
+- [X] T039 [US5] Client in `src/simplesdr/static/index.html`, `app.css` and `app.js`:
+  - read `?play=` and auto-start once the list loads and the receiver is reachable;
+  - if the receiver is offline, wait and retry with the list refresh;
+  - report a missing or unplayable pinned station in the banner;
+  - when the browser refuses with `NotAllowedError`, show a full-screen "Tap to listen to <name>" button (never a silent "playing").
+- [X] T040 [US5] Pin flow in `src/simplesdr/static/app.js` and `index.html`:
+  - a pin button in the player bar (hidden when already running from the home screen);
+  - it opens a sheet with iOS/Android instructions and the link;
+  - while the sheet is open, the URL is `?play=<id>` (replaceState) and the manifest link, title and Apple title point at the station; Done restores them.
+- [X] T041 [US5] Add checks C13 and C14 to `quickstart.md`, update the contract (done in the design step) and the README.
+
+---
+
 ## Phase 7: Polish & Cross-Cutting
 
 - [X] T029 Write `README.md`: what it is, install with Docker or Portainer, OpenWebRX data dir mounting (host path versus a named volume), Caddy and Cloudflare sections linking to deploy/, configuration table, OpenWebRX+ bot-ban note, troubleshooting.
