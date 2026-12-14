@@ -3,7 +3,7 @@
 # See stack.env.example for every setting.
 services:
   simplesdr:
-    image: ${SIMPLESDR_IMAGE:-ghcr.io/your-github-user/simplesdr:latest}
+    image: ${SIMPLESDR_IMAGE:-ghcr.io/m1dst/simplesdr:latest}
     container_name: simplesdr
     restart: unless-stopped
     ports:

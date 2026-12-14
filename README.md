@@ -74,11 +74,12 @@ docker logs simplesdr           # shows e.g. "loaded 42 bookmarks, 6 profiles"
 ### Image
 
 The GitHub workflow in [.github/workflows/image.yml](.github/workflows/image.yml) runs the tests.
-It then publishes `ghcr.io/<your-github-user>/simplesdr:latest` for amd64, arm64 and armv7 on every
+It then publishes `ghcr.io/m1dst/simplesdr:latest` for amd64, arm64 and armv7 on every
 push to `main`.
 
-To use it, set `SIMPLESDR_IMAGE` to that name. If the GHCR package is private, either make it
-public or add GHCR credentials to Portainer under **Registries**.
+The compose file uses this image by default. GHCR makes a newly published package private, so
+after the first publish set it to public under the package's **Package settings → Change
+visibility**. Otherwise, add GHCR credentials to Portainer under **Registries**.
 
 ## Configuration
 
