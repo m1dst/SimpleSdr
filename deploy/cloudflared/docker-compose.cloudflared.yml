@@ -1,0 +1,15 @@
+# Optional second stack: expose SimpleSdr through a Cloudflare Tunnel (no open ports on your router).
+# Portainer: Stacks -> Add stack -> paste this file -> Environment variable TUNNEL_TOKEN=<token>.
+# In Cloudflare Zero Trust the tunnel's public hostname must point to:
+#   http://host.docker.internal:8080   (SimpleSdr directly), or your Caddy site.
+# Protect the hostname with a Cloudflare Access application. See README.md in this folder.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: simplesdr-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN to your tunnel token}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,35 @@
+# SimpleSdr behind Caddy (Caddy installed on the Pi, SimpleSdr published on 127.0.0.1:8080).
+# Add ONE of the variants below to /etc/caddy/Caddyfile, then: sudo systemctl reload caddy
+#
+# flush_interval -1 is important: it sends the live audio stream to the phone immediately
+# instead of buffering it.
+
+# --- Variant 1: own hostname --------------------------------------------------------------
+radio.example.com {
+	reverse_proxy 127.0.0.1:8080 {
+		flush_interval -1
+	}
+
+	# Optional password (recommended when reachable from the internet).
+	# Create the hash with:  caddy hash-password
+	# (On Caddy older than 2.8 the directive is spelled "basicauth".)
+	# basic_auth {
+	# 	me $2a$14$REPLACE_WITH_HASH_FROM_caddy_hash-password
+	# }
+}
+
+# --- Variant 2: under a path of an existing site (e.g. https://pi.example.com/radio/) -----
+# pi.example.com {
+# 	redir /radio /radio/ 308
+# 	handle_path /radio/* {
+# 		# basic_auth {
+# 		# 	me $2a$14$REPLACE_WITH_HASH_FROM_caddy_hash-password
+# 		# }
+# 		reverse_proxy 127.0.0.1:8080 {
+# 			flush_interval -1
+# 		}
+# 	}
+# 	# ... your other routes ...
+# }
+#
+# SimpleSdr only uses relative URLs, so no prefix setting is needed in the app.

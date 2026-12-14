@@ -1,0 +1,22 @@
+# Same as docker-compose.yml but builds the image on the Pi from this Git repository.
+# Portainer: Stacks -> Add stack -> Repository, "Compose path" = docker-compose.build.yml.
+services:
+  simplesdr:
+    build:
+      context: .
+    image: simplesdr:local
+    container_name: simplesdr
+    restart: unless-stopped
+    ports:
+      - "${SIMPLESDR_BIND:-0.0.0.0}:${SIMPLESDR_PORT:-8080}:8080"
+    environment:
+      OWRX_URL: ${OWRX_URL:-http://host.docker.internal:8073}
+      OWRX_MAGIC_KEY: ${OWRX_MAGIC_KEY:-}
+      AUDIO_BITRATE: ${AUDIO_BITRATE:-96k}
+      GRACE_SECONDS: ${GRACE_SECONDS:-15}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - "${OWRX_DATA_HOST_PATH:-/var/lib/openwebrx}:/owrx/data:ro"
+      # - "${OWRX_ETC_HOST_PATH:-/etc/openwebrx}:/owrx/etc:ro"

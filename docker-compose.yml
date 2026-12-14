@@ -1,0 +1,27 @@
+# SimpleSdr. Works with `docker compose up -d` and as a Portainer stack (Web editor or Repository).
+# Configure with a .env file next to this file, or with Portainer's "Environment variables".
+# See stack.env.example for every setting.
+services:
+  simplesdr:
+    image: ${SIMPLESDR_IMAGE:-ghcr.io/your-github-user/simplesdr:latest}
+    container_name: simplesdr
+    restart: unless-stopped
+    ports:
+      # Use SIMPLESDR_BIND=127.0.0.1 to allow access only through Caddy / cloudflared on this host.
+      - "${SIMPLESDR_BIND:-0.0.0.0}:${SIMPLESDR_PORT:-8080}:8080"
+    environment:
+      OWRX_URL: ${OWRX_URL:-http://host.docker.internal:8073}
+      OWRX_MAGIC_KEY: ${OWRX_MAGIC_KEY:-}
+      AUDIO_BITRATE: ${AUDIO_BITRATE:-96k}
+      GRACE_SECONDS: ${GRACE_SECONDS:-15}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    extra_hosts:
+      # Lets the container reach an OpenWebRX running on the Pi itself.
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # OpenWebRX's data folder (bookmarks.json + settings.json), read-only.
+      # OpenWebRX in Docker with a named volume? Use its host path, e.g.
+      #   OWRX_DATA_HOST_PATH=/var/lib/docker/volumes/openwebrx-settings/_data
+      - "${OWRX_DATA_HOST_PATH:-/var/lib/openwebrx}:/owrx/data:ro"
+      # OpenWebRX+ only: shared bookmark sets in /etc/openwebrx/bookmarks.d. Uncomment if you use them.
+      # - "${OWRX_ETC_HOST_PATH:-/etc/openwebrx}:/owrx/etc:ro"

@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simplesdr"
+version = "0.1.0"
+description = "Mobile-friendly bookmark player for an OpenWebRX receiver"
+requires-python = ">=3.12"
+dependencies = ["aiohttp>=3.10,<4"]
+
+[project.optional-dependencies]
+test = ["pytest>=8", "pytest-aiohttp>=1.0", "pytest-asyncio>=0.23"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+simplesdr = ["static/*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+pythonpath = ["src"]

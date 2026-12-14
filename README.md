@@ -1,0 +1,146 @@
+# SimpleSdr
+
+A tiny web app for your phone. It lists the bookmarks from your
+[OpenWebRX](https://github.com/jketterl/openwebrx) receiver (also works with OpenWebRX+), and you tap
+one to listen. Audio keeps playing with the screen locked, and you can pause it from the lock screen.
+
+- One Docker container for a Raspberry Pi (arm64, armv7) or a PC (amd64).
+- Shows **all** your OpenWebRX bookmarks, grouped by band. Bookmarks in another band switch the
+  receiver automatically.
+- Works on its own port, behind **Caddy** (own hostname or a `/radio/` path), or through a
+  **Cloudflare Tunnel**.
+- No accounts. When it is reachable from the internet, protection comes from Caddy or Cloudflare
+  Access.
+
+> **Heads-up:** switching band changes the band for *everyone* listening to that OpenWebRX. That
+> is usually fine for a personal receiver.
+
+## How it works
+
+```
+phone ──HTTP (MP3 stream)──▶ SimpleSdr ──websocket──▶ OpenWebRX ──▶ SDR
+                               │
+                               └── reads bookmarks.json + settings.json (read-only)
+```
+
+When you tap a bookmark, SimpleSdr:
+
+1. connects to OpenWebRX the same way its web page does,
+2. switches band if needed and tunes,
+3. turns the audio into a normal MP3 stream that the phone plays like internet radio.
+
+It only connects while someone is listening, and disconnects 15 s after you stop.
+
+## Install
+
+### 1. Find OpenWebRX's data folder
+
+SimpleSdr reads `bookmarks.json` and `settings.json` from OpenWebRX's data folder. OpenWebRX only
+shares the *current* band's bookmarks over the network, so the folder is needed to list every band.
+
+| OpenWebRX installed… | Data folder on the Pi |
+|---|---|
+| as a package (apt) | `/var/lib/openwebrx` |
+| in Docker with a named volume | `/var/lib/docker/volumes/<volume>/_data` (find the volume name with `docker volume ls`) |
+| in Docker with a bind mount | the host folder you mounted to `/var/lib/openwebrx` |
+
+If you skip this, SimpleSdr still works, but it only lists the bookmarks of the band the receiver
+is on right now.
+
+### 2a. Portainer stack
+
+1. Go to **Stacks → Add stack**, and choose one of these:
+   - **Web editor:** paste [docker-compose.yml](docker-compose.yml). This needs a published image;
+     see *Image* below.
+   - **Repository:** use this Git repo's URL with compose path `docker-compose.build.yml`. Portainer
+     then builds the image on the Pi, so no registry is needed.
+2. Under **Environment variables → Advanced mode**, paste [stack.env.example](stack.env.example)
+   and adjust it. At minimum set `OWRX_URL` and `OWRX_DATA_HOST_PATH`.
+3. Click **Deploy the stack** and open `http://<pi>:8080` on your phone.
+
+### 2b. Plain Docker Compose
+
+```bash
+cp stack.env.example .env       # edit OWRX_URL and OWRX_DATA_HOST_PATH
+docker compose up -d            # or: docker compose -f docker-compose.build.yml up -d --build
+docker logs simplesdr           # shows e.g. "loaded 42 bookmarks, 6 profiles"
+```
+
+### Image
+
+The GitHub workflow in [.github/workflows/image.yml](.github/workflows/image.yml) runs the tests.
+It then publishes `ghcr.io/<your-github-user>/simplesdr:latest` for amd64, arm64 and armv7 on every
+push to `main`.
+
+To use it, set `SIMPLESDR_IMAGE` to that name. If the GHCR package is private, either make it
+public or add GHCR credentials to Portainer under **Registries**.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OWRX_URL` | `http://host.docker.internal:8073` | Your OpenWebRX. `host.docker.internal` means "this Pi". |
+| `OWRX_DATA_HOST_PATH` | `/var/lib/openwebrx` | Host folder with OpenWebRX's `bookmarks.json` and `settings.json` (compose only) |
+| `OWRX_ETC_HOST_PATH` | `/etc/openwebrx` | OpenWebRX+ `bookmarks.d` sets. Uncomment the mount in the compose file to use it. |
+| `OWRX_MAGIC_KEY` | *(empty)* | OpenWebRX+ magic key, only needed for locked profiles. Never sent to the browser. |
+| `SIMPLESDR_BIND` | `0.0.0.0` | Set to `127.0.0.1` to allow access only via Caddy or cloudflared on the Pi |
+| `SIMPLESDR_PORT` | `8080` | Port on the Pi |
+| `AUDIO_BITRATE` | `96k` | MP3 bitrate for the phone |
+| `GRACE_SECONDS` | `15` | How long the receiver connection stays open after you stop |
+| `LOG_LEVEL` | `INFO` | `DEBUG` for troubleshooting |
+| `ENCODER_PATH` | *(auto)* | MP3 encoder binary; default finds `lame` (in the image), then `ffmpeg` |
+
+## Reverse proxy
+
+### Caddy (already on your Pi)
+
+Copy one variant from [deploy/caddy/Caddyfile.example](deploy/caddy/Caddyfile.example) into
+`/etc/caddy/Caddyfile`, then run `sudo systemctl reload caddy`. There are two variants:
+
+- **Own hostname:** `radio.example.com { reverse_proxy 127.0.0.1:8080 { flush_interval -1 } }`
+- **Path prefix:** use `handle_path /radio/* { … }` inside an existing site. The app needs no
+  prefix setting because all its links are relative.
+
+Keep `flush_interval -1`. Without it, Caddy may hold back the live audio. For a password, add the
+`basic_auth` block from the example and create the hash with `caddy hash-password`.
+
+iOS home-screen web apps can be awkward with basic auth. If so, use the page in Safari, or use
+Cloudflare Access.
+
+### Cloudflare Tunnel
+
+See [deploy/cloudflared/README.md](deploy/cloudflared/README.md). In short: create a tunnel, point
+a public hostname at `http://host.docker.internal:8080`, protect it with Cloudflare Access, and
+deploy [docker-compose.cloudflared.yml](deploy/cloudflared/docker-compose.cloudflared.yml) as a
+second stack.
+
+## OpenWebRX+ notes
+
+- **Bot ban:** OpenWebRX+ bans an IP for 12 hours after many fast reconnects or band switches. All
+  SimpleSdr traffic comes from your Pi's IP, so SimpleSdr reuses one connection per phone and
+  spaces band switches at least 5 s apart. Tapping through bookmarks normally is fine.
+- **Locked profiles** (`key_locked`) only switch if `OWRX_MAGIC_KEY` is set.
+- **Stereo modes** (broadcast FM `bcfm`, DRM) are mixed down to mono.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| "Receiver offline" | Check `OWRX_URL` from inside the container: `docker exec simplesdr python -c "import urllib.request;print(urllib.request.urlopen('http://host.docker.internal:8073/status.json').read()[:80])"` |
+| "Showing only the receiver's current band" | The data folder isn't mounted. Check `OWRX_DATA_HOST_PATH`. |
+| "Receiver refused connection: Too many clients" | Raise `max_clients` in the OpenWebRX settings |
+| "Receiver did not switch band" | The profile is locked (OpenWebRX+). Set `OWRX_MAGIC_KEY`. |
+| "No audio from receiver" | The SDR may be busy or failing. Check OpenWebRX's own page. Digital voice modes produce no audio without a signal. |
+| Audio starts late or stutters through Caddy | Make sure `flush_interval -1` is set |
+
+## Development
+
+```bash
+python -m venv .venv && .venv/bin/pip install -e ".[test]"   # needs lame or ffmpeg on PATH for the stream tests
+pytest                                                    # no receiver needed: uses a fake OpenWebRX
+OWRX_URL=http://my-pi:8073 OWRX_DATA_DIR=./sample-data python -m simplesdr
+```
+
+The design documents (spec, plan, research, contracts) are in
+[specs/001-bookmark-radio-player/](specs/001-bookmark-radio-player/). The project was designed with
+[Spec Kit](https://github.com/github/spec-kit).
